@@ -1,4 +1,4 @@
-const CACHE='muj-zivot-2.3.3';
+const CACHE='muj-zivot-2.3.4';
 const INDEX=new URL('./index.html',self.location.href).href;
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const c=await caches.open(CACHE);

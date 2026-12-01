@@ -1817,7 +1817,7 @@
     <section id="tabBackup" class="hidden">
       <div class="section-card">
         <h2 class="section-title" style="margin-bottom: 10px;">Aktualizace a zálohování</h2>
-        <p>Verze 2.3.3 · Datové schéma 3. Před aktualizací vždy stáhněte zálohu. Novou verzi lze načíst tlačítkem níže.</p>
+        <p>Verze 2.3.4 · Datové schéma 3. Před aktualizací vždy stáhněte zálohu. Novou verzi lze načíst tlačítkem níže.</p>
         <div class="info-box" style="margin-bottom: 14px;">
           <strong>Důležité upozornění:</strong> Vaše data jsou uložena lokálně přímo v tomto zařízení. Při vymazání dat prohlížeče nebo odinstalaci aplikace může dojít ke ztrátě dat. Pravidelně si stahujte záložní soubor.
         </div>
@@ -1866,7 +1866,7 @@
       <div class="section-card">
         <h2 class="section-title" style="margin-bottom: 6px;">Modul MŮJ ŽIVOT</h2>
         <p style="font-size: 13.5px; color: var(--text-muted); margin: 0;">
-          Verze celku: <strong>2.3.3 (Přehled, Kalendář, Úkoly, Režim dne a Směny, Kategorie, Záloha)</strong><br />
+          Verze celku: <strong>2.3.4 (Přehled, Kalendář, Úkoly, Režim dne a Směny, Kategorie, Záloha)</strong><br />
           Společný datový formát s lokální zálohou v JSON.
         </p>
       </div>
@@ -1924,6 +1924,7 @@
           <span style="color:#b91c1c;">Důležitá událost (zobrazí se na hlavní stránce)</span>
         </label>
 
+        <label class="checkbox-row"><input type="checkbox" id="evNonBlocking" /> <span>Neblokuje čas v denním plánu</span></label>
         <div class="form-group">
           <div style="display:flex; justify-content:space-between; align-items:center;">
             <label class="form-label" for="evCategory">Kategorie</label>
@@ -2229,7 +2230,7 @@
     const LEGACY_CAL_KEY = 'muj_zivot_kalendar_v1';
     const LEGACY_SHIFT_KEY = 'muj_zivot_integrated_v5';
     const APP_SCHEMA_VERSION = 3;
-    const APP_VERSION = '2.3.3';
+    const APP_VERSION = '2.3.4';
     const RECOVERY_KEY = STORAGE_KEY + '_recovery';
     let storageLocked = false;
 
@@ -3109,7 +3110,7 @@
       const shiftBlocks = getShiftWorkBlocks(shift).map(b => ({ startMin: b.startMin, endMin: b.endMin, source: 'shift' }));
       const eventAndTaskBlocks = [];
       for (const occ of getOccurrencesInRange(iso, iso)) {
-        if (occ.isAllDay) continue;
+        if (occ.isAllDay || occ.event.nonBlocking) continue;
         const sMin = toMinutes(occ.event.startTime);
         const eMinRaw = toMinutes(occ.event.endTime);
         if (sMin !== null) {
@@ -3129,7 +3130,7 @@
         const dur = Math.max(5, Number(act.minutes) || 15);
         const saved = act.plannedTimes?.[iso];
         const done = activityDoneOn(act, iso);
-        const locked = saved && Number.isFinite(saved.startMin) && (done || iso < today || (iso === today && saved.startMin < floor));
+        const locked = saved && Number.isFinite(saved.startMin) && (done || iso < today);
         if (!locked && (done || iso < today) && !ov?.time) { unknownItems.push(act); continue; }
         if (!locked && (done || iso < today) && ov?.time) {
           const start = toMinutes(ov.time);
@@ -3143,6 +3144,12 @@
         } else flexibleItems.push({ act, dur, explicitStart, isCustomTime: !!(ov && ov.time) });
       }
 
+      for (let i = flexibleItems.length - 1; i >= 0; i--) {
+        const f = flexibleItems[i], saved = f.act.plannedTimes?.[iso];
+        if (iso !== today || !saved || saved.startMin >= floor) continue;
+        const conflict = [...shiftBlocks, ...eventAndTaskBlocks, ...fixedItems].some(b => intervalsOverlap(saved.startMin, saved.endMin, b.startMin - GAP_BETWEEN_TASKS, b.endMin + GAP_BETWEEN_TASKS));
+        if (!conflict) { fixedItems.push({act:f.act,startMin:saved.startMin,endMin:saved.endMin,isFixed:false,isCustomTime:f.isCustomTime}); flexibleItems.splice(i,1); }
+      }
       const occupied = [...shiftBlocks, ...eventAndTaskBlocks, ...fixedItems.map(f => ({ startMin: f.startMin, endMin: f.endMin }))];
       const scheduledMap = new Map();
       for (const act of unknownItems) scheduledMap.set(act.id, {startMin:null,endMin:null,suggestedTime:activityDoneOn(act,iso)?'Čas nezaznamenán':'Nenaplánováno',suggestedEndTime:'',windowText:`${act.windowStart || '08:00'}–${act.windowEnd || '20:00'}`,isFixed:false,conflict:false});
@@ -3656,10 +3663,14 @@
       for (const item of timedItems) {
         const start = toMinutes(item.effectiveStart), end = toMinutes(item.effectiveEnd);
         if (start !== null) minutes.add(start);
-        if (end !== null) minutes.add(end === 0 && start > 0 ? 1440 : end);
+        if (end !== null && !item.event?.nonBlocking) minutes.add(end === 0 && start > 0 ? 1440 : end);
       }
       if (!timedItems.length) for (let h = 1; h < 24; h++) minutes.add(h * 60);
-      const rows = [...minutes].sort((a,b)=>a-b);
+      const sortedRows = [...minutes].sort((a,b)=>a-b);
+      const rows = sortedRows.filter((m,i) => {
+        const next = sortedRows[i+1];
+        return next === undefined || next-m > 5 || timedItems.some(it => toMinutes(it.effectiveStart) === m);
+      });
       const nowMinute = new Date().getHours()*60 + new Date().getMinutes();
       for (let i=0; i<rows.length; i++) {
         const minute = rows[i], hourLabel = minute === 1440 ? '24:00' : fromMinutes(minute);
@@ -3672,11 +3683,12 @@
 
         hourEvents.forEach(item => {
           const timedIdx = timedItems.indexOf(item);
-          const showSpan = item.isMultiDay || item.kind === 'task' || (item.kind === 'routineActivity' && (item.timing.isFixed || item.isDoneOnDay)) || timedItems.some(other => other !== item && toMinutes(other.effectiveStart) > toMinutes(item.effectiveStart) && toMinutes(other.effectiveStart) < toMinutes(item.effectiveEnd));
+          const showSpan = item.isMultiDay || !!item.event?.nonBlocking || (item.kind === 'event' && timedItems.some(other => other !== item && toMinutes(other.effectiveStart) > toMinutes(item.effectiveStart) && toMinutes(other.effectiveStart) < toMinutes(item.effectiveEnd)));
           const impPrefix = (item.kind === 'event' && item.event.important) ? '(!) ' : '';
           html += `<div class="diary-event-text ${item.kind === 'routineActivity' ? 'diary-routine-item' : ''}" data-occ-type="timed" data-occ-idx="${timedIdx}" style="color:${item.category.color};">
             <span>${escapeHtml(impPrefix + item.displayTitle)}</span>
             ${showSpan ? `<span class="diary-event-span">(${escapeHtml(item.timeSpanText)})</span>` : ''}
+            ${item.event?.nonBlocking ? `<span class="diary-event-span"> · informativní</span>` : ''}
 
             ${item.kind === 'event' && item.event.location ? `<span class="diary-event-loc">• ${escapeHtml(item.event.location)}</span>` : ''}
           </div>`;
@@ -4445,6 +4457,7 @@
       if (event) {
         document.getElementById('evTitle').value = event.title || '';
         document.getElementById('evImportant').checked = !!event.important;
+        document.getElementById('evNonBlocking').checked = !!event.nonBlocking;
         document.getElementById('evBirthYear').value = event.birthYear || '';
         document.getElementById('evAllDay').checked = !!event.allDay;
 
@@ -4570,6 +4583,7 @@
       const payload = {
         title,
         important,
+        nonBlocking: document.getElementById('evNonBlocking').checked,
         categoryId,
         birthYear,
         allDay: allDay || (!startTime && !endTime),
@@ -5100,6 +5114,16 @@
     }
 
     function bindEvents() {
+      const swipeArea = document.getElementById('calendarViewport');
+      swipeArea.style.touchAction = 'pan-y';
+      let swipeStart = null;
+      swipeArea.addEventListener('touchstart', e => { swipeStart = e.touches.length === 1 && uiState.calendarView === 'day' ? {x:e.touches[0].clientX,y:e.touches[0].clientY} : null; }, {passive:true});
+      swipeArea.addEventListener('touchcancel', () => {swipeStart=null;}, {passive:true});
+      swipeArea.addEventListener('touchend', e => {
+        if (!swipeStart || uiState.calendarView !== 'day') return;
+        const dx=e.changedTouches[0].clientX-swipeStart.x, dy=e.changedTouches[0].clientY-swipeStart.y; swipeStart=null;
+        if (Math.abs(dx)>65 && Math.abs(dx)>Math.abs(dy)*1.6) navigatePeriod(dx<0?1:-1);
+      }, {passive:true});
       document.getElementById('btnCloseDiaryActModal').addEventListener('click', () => closeModal('diaryActivityModal'));
       document.getElementById('btnCancelDiaryActModal').addEventListener('click', () => closeModal('diaryActivityModal'));
       document.getElementById('btnSaveDiaryActModal').addEventListener('click', saveDiaryActivityTime);
@@ -5583,7 +5607,7 @@
  await reg.update();
  const w=reg.installing||reg.waiting;
  if(w){status.textContent='Instaluji aktualizaci…';if(reg.waiting)reg.waiting.postMessage('ACTIVATE');}
- else {const r=await fetch('./index.html',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const html=await r.text();const v=html.match(/const APP_VERSION = '([^']+)'/);if(v&&v[1]!== '2.3.3'){status.textContent='Na serveru je verze '+v[1]+'. Načítám…';reload();}else status.textContent='Kontrola dokončena. Používáte verzi 2.3.3.';}
+ else {const r=await fetch('./index.html',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const html=await r.text();const v=html.match(/const APP_VERSION = '([^']+)'/);if(v&&v[1]!== '2.3.4'){status.textContent='Na serveru je verze '+v[1]+'. Načítám…';reload();}else status.textContent='Kontrola dokončena. Používáte verzi 2.3.4.';}
  }catch(e){status.textContent='Kontrola selhala: '+e.message;}finally{checking=false;button.disabled=false;}
  };
  }catch(e){status.textContent='Offline režim se nepodařilo připravit: '+e.message;}
