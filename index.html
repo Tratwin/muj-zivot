@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Můj Život" />
-  <title>MŮJ ŽIVOT – Přehled, Kalendář, Úkoly, Směny a Režim dne</title>
+  <title>MŮJ ŽIVOT – Přehled, Kalendář, Úkoly, Směny a Aktivity</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
   <style>
@@ -1220,7 +1220,7 @@
       background: var(--surface);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       z-index: 40;
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
@@ -1557,20 +1557,20 @@
 
       <div class="section-card hidden" id="homeOverdueCard">
         <div class="section-header">
-          <h2 class="section-title">Po termínu (režim dne)</h2>
+          <h2 class="section-title">Aktivity po termínu</h2>
         </div>
         <div id="homeOverdueList"></div>
       </div>
 
       <div class="section-card">
         <div class="section-header">
-          <h2 class="section-title">Dnes doporučeno v režimu dne</h2>
+          <h2 class="section-title">Doporučené aktivity na dnešek</h2>
           <span id="homeLoadBadge"></span>
         </div>
         <div id="homeRecommendedList"></div>
         <div style="margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
           <span class="home-sub-meta" id="homeFooterSummary"></span>
-          <button type="button" class="btn btn-secondary btn-sm" id="openRoutineFromHomeBtn">Celý režim dne &#8594;</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="openRoutineFromHomeBtn">Všechny aktivity &#8594;</button>
         </div>
       </div>
 
@@ -1597,6 +1597,12 @@
     </section>
 
     <!-- ZÁLOŽKA 2: ÚKOLY -->
+    <nav id="planningTabs" class="segmented-control hidden" aria-label="Plánování" style="margin-bottom:12px;">
+      <button type="button" class="seg-btn" data-planning-tab="tasks">Úkoly</button>
+      <button type="button" class="seg-btn" data-planning-tab="shifts">Směny</button>
+      <button type="button" class="seg-btn" data-planning-tab="routine">Aktivity</button>
+    </nav>
+
     <section id="tabTasks" class="hidden">
       <div class="section-card">
         <div class="section-header">
@@ -1612,12 +1618,70 @@
       </div>
     </section>
 
-    <!-- ZÁLOŽKA 3: REŽIM DNE A SMĚNY -->
+    <section id="tabShifts" class="hidden">
+      <!-- PLÁNOVAČ SMĚN -->
+      <div class="section-card" id="shiftsPlannerCard">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Plánovač směn</h2>
+            <div class="home-sub-meta">Ke každé směně se automaticky připojí 1 h příprava + cesta před a 1 h cesta + oddych po</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline btn-sm" id="prevWeekBtn">&#8592; Týden</button>
+            <button type="button" class="btn btn-outline btn-sm" id="todayShiftBtn">Dnes</button>
+            <button type="button" class="btn btn-outline btn-sm" id="nextWeekBtn">Týden &#8594;</button>
+          </div>
+        </div>
+        <div style="font-weight:700; font-size:14px;" id="weekRangeLabel"></div>
+        <div class="days-grid" id="daysGrid" style="margin-top:8px;"></div>
+
+        <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line-diary);">
+          <div class="section-header" style="margin-bottom:6px;">
+            <h3 id="editorTitle" style="margin:0; font-size:16px;">Směna</h3>
+            <button type="button" class="btn btn-outline btn-sm" id="copyPrevBtn">Kopírovat předchozí den</button>
+          </div>
+
+          <div class="chip-row" id="typeChips">
+            <button type="button" class="chip" data-type="morning">Ranní</button>
+            <button type="button" class="chip" data-type="mid">Mezisměna</button>
+            <button type="button" class="chip" data-type="afternoon">Odpolední</button>
+          </div>
+
+          <div class="time-inputs">
+            <div class="form-group">
+              <label class="form-label" for="startInput">Začátek</label>
+              <input type="time" id="startInput" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="endInput">Konec</label>
+              <input type="time" id="endInput" />
+            </div>
+          </div>
+
+          <div class="calc-bar" id="calcPreview"></div>
+
+          <div class="nudge-row">
+            <button type="button" class="mini-btn" data-nudge="start:-15">Začátek -15m</button>
+            <button type="button" class="mini-btn" data-nudge="start:+15">Začátek +15m</button>
+            <button type="button" class="mini-btn" data-nudge="end:-15">Konec -15m</button>
+            <button type="button" class="mini-btn" data-nudge="end:+15">Konec +15m</button>
+            <button type="button" class="mini-btn" id="resetPresetTimesBtn">Výchozí časy typu</button>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+            <button type="button" class="btn btn-primary btn-sm" id="saveShiftBtn">Uložit směnu do kalendáře</button>
+            <button type="button" class="btn btn-danger btn-sm" id="clearShiftBtn">Smazat směnu dne</button>
+          </div>
+          <div class="status" id="shiftStatusMsg"></div>
+        </div>
+      </div>
+    </section>
+
     <section id="tabRoutine" class="hidden">
       <div class="section-card">
         <div class="section-header">
           <div>
-            <h2 class="section-title">Režim dne</h2>
+            <h2 class="section-title">Aktivity</h2>
             <div class="home-sub-meta">Rozvržení bez překryvů se směnou, cestou do/z práce i ostatními aktivitami</div>
           </div>
           <span id="routineLoadBadge"></span>
@@ -1713,62 +1777,6 @@
         </div>
       </div>
 
-      <!-- PLÁNOVAČ SMĚN -->
-      <div class="section-card" id="shiftsPlannerCard">
-        <div class="section-header">
-          <div>
-            <h2 class="section-title">Plánovač směn</h2>
-            <div class="home-sub-meta">Ke každé směně se automaticky připojí 1 h příprava + cesta před a 1 h cesta + oddych po</div>
-          </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-outline btn-sm" id="prevWeekBtn">&#8592; Týden</button>
-            <button type="button" class="btn btn-outline btn-sm" id="todayShiftBtn">Dnes</button>
-            <button type="button" class="btn btn-outline btn-sm" id="nextWeekBtn">Týden &#8594;</button>
-          </div>
-        </div>
-        <div style="font-weight:700; font-size:14px;" id="weekRangeLabel"></div>
-        <div class="days-grid" id="daysGrid" style="margin-top:8px;"></div>
-
-        <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--line-diary);">
-          <div class="section-header" style="margin-bottom:6px;">
-            <h3 id="editorTitle" style="margin:0; font-size:16px;">Směna</h3>
-            <button type="button" class="btn btn-outline btn-sm" id="copyPrevBtn">Kopírovat předchozí den</button>
-          </div>
-
-          <div class="chip-row" id="typeChips">
-            <button type="button" class="chip" data-type="morning">Ranní</button>
-            <button type="button" class="chip" data-type="mid">Mezisměna</button>
-            <button type="button" class="chip" data-type="afternoon">Odpolední</button>
-          </div>
-
-          <div class="time-inputs">
-            <div class="form-group">
-              <label class="form-label" for="startInput">Začátek</label>
-              <input type="time" id="startInput" />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="endInput">Konec</label>
-              <input type="time" id="endInput" />
-            </div>
-          </div>
-
-          <div class="calc-bar" id="calcPreview"></div>
-
-          <div class="nudge-row">
-            <button type="button" class="mini-btn" data-nudge="start:-15">Začátek -15m</button>
-            <button type="button" class="mini-btn" data-nudge="start:+15">Začátek +15m</button>
-            <button type="button" class="mini-btn" data-nudge="end:-15">Konec -15m</button>
-            <button type="button" class="mini-btn" data-nudge="end:+15">Konec +15m</button>
-            <button type="button" class="mini-btn" id="resetPresetTimesBtn">Výchozí časy typu</button>
-          </div>
-
-          <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
-            <button type="button" class="btn btn-primary btn-sm" id="saveShiftBtn">Uložit směnu do kalendáře</button>
-            <button type="button" class="btn btn-danger btn-sm" id="clearShiftBtn">Smazat směnu dne</button>
-          </div>
-          <div class="status" id="shiftStatusMsg"></div>
-        </div>
-      </div>
     </section>
 
     <!-- ZÁLOŽKA 4: KATEGORIE A NAROZENINY -->
@@ -1817,7 +1825,7 @@
     <section id="tabBackup" class="hidden">
       <div class="section-card">
         <h2 class="section-title" style="margin-bottom: 10px;">Aktualizace a zálohování</h2>
-        <p>Verze 2.3.4 · Datové schéma 3. Před aktualizací vždy stáhněte zálohu. Novou verzi lze načíst tlačítkem níže.</p>
+        <p>Verze 2.3.5 · Datové schéma 3. Před aktualizací vždy stáhněte zálohu. Novou verzi lze načíst tlačítkem níže.</p>
         <div class="info-box" style="margin-bottom: 14px;">
           <strong>Důležité upozornění:</strong> Vaše data jsou uložena lokálně přímo v tomto zařízení. Při vymazání dat prohlížeče nebo odinstalaci aplikace může dojít ke ztrátě dat. Pravidelně si stahujte záložní soubor.
         </div>
@@ -1854,10 +1862,11 @@
         <div class="form-group" style="margin-top: 10px;">
           <label class="form-label" for="selDefaultTab">Výchozí obrazovka po otevření</label>
           <select id="selDefaultTab">
-            <option value="home">Přehled (důležité události, úkoly, směna a režim dne)</option>
+            <option value="home">Přehled (důležité události, úkoly, směna a aktivity)</option>
             <option value="calendar">Kalendář – denní diář</option>
             <option value="tasks">Úkoly</option>
-            <option value="routine">Režim dne a směny</option>
+            <option value="shifts">Směny</option>
+            <option value="routine">Aktivity</option>
           </select>
         </div>
         <div style="margin-top: 12px; font-size: 13px; color: var(--text-muted);" id="storageStatsText"></div>
@@ -1866,7 +1875,7 @@
       <div class="section-card">
         <h2 class="section-title" style="margin-bottom: 6px;">Modul MŮJ ŽIVOT</h2>
         <p style="font-size: 13.5px; color: var(--text-muted); margin: 0;">
-          Verze celku: <strong>2.3.4 (Přehled, Kalendář, Úkoly, Režim dne a Směny, Kategorie, Záloha)</strong><br />
+          Verze celku: <strong>2.3.5 (Přehled, Kalendář, Úkoly, Směny, Aktivity, Kategorie, Záloha)</strong><br />
           Společný datový formát s lokální zálohou v JSON.
         </p>
       </div>
@@ -1887,10 +1896,6 @@
     <button type="button" class="nav-item" data-tab="tasks">
       <span class="nav-icon">&#9745;</span>
       <span>Úkoly</span>
-    </button>
-    <button type="button" class="nav-item" data-tab="routine">
-      <span class="nav-icon">&#9200;</span>
-      <span>Režim/Směny</span>
     </button>
     <button type="button" class="nav-item" data-tab="categories">
       <span class="nav-icon">&#127991;&#65039;</span>
@@ -2230,7 +2235,7 @@
     const LEGACY_CAL_KEY = 'muj_zivot_kalendar_v1';
     const LEGACY_SHIFT_KEY = 'muj_zivot_integrated_v5';
     const APP_SCHEMA_VERSION = 3;
-    const APP_VERSION = '2.3.4';
+    const APP_VERSION = '2.3.5';
     const RECOVERY_KEY = STORAGE_KEY + '_recovery';
     let storageLocked = false;
 
@@ -3267,7 +3272,7 @@
           continue;
         }
         const modeLabel = isDone ? 'splněno' : (t.isFixed ? 'pevný čas' : '');
-        timedItems.push({ kind: 'routineActivity', activity: act, dateStr, timing: t, isDoneOnDay: isDone, category: { id: 'routine', name: 'Režim dne', color: isDone ? '#15803d' : (t.conflict ? '#b45309' : '#0f766e') }, displayTitle: `${isDone ? '✓ ' : ''}${act.title}`, effectiveStart: t.suggestedTime, effectiveEnd: t.suggestedEndTime, timeSpanText: `${t.suggestedTime}–${t.suggestedEndTime}${modeLabel ? ` · ${modeLabel}` : ''}`, hour: Math.floor(t.startMin / 60), isAllDay: false, isMultiDay: false, occurrenceDate: dateStr, occurrenceEndDate: dateStr });
+        timedItems.push({ kind: 'routineActivity', activity: act, dateStr, timing: t, isDoneOnDay: isDone, category: { id: 'routine', name: 'Aktivity', color: isDone ? '#15803d' : (t.conflict ? '#b45309' : '#0f766e') }, displayTitle: `${isDone ? '✓ ' : ''}${act.title}`, effectiveStart: t.suggestedTime, effectiveEnd: t.suggestedEndTime, timeSpanText: `${t.suggestedTime}–${t.suggestedEndTime}${modeLabel ? ` · ${modeLabel}` : ''}`, hour: Math.floor(t.startMin / 60), isAllDay: false, isMultiDay: false, occurrenceDate: dateStr, occurrenceEndDate: dateStr });
       }
       allDayItems.sort((a,b)=>a.displayTitle.localeCompare(b.displayTitle,'cs'));
       timedItems.sort((a,b)=>a.effectiveStart.localeCompare(b.effectiveStart)||a.displayTitle.localeCompare(b.displayTitle,'cs'));
@@ -3341,7 +3346,7 @@
         subParts.push(`Jmeniny: ${special.nameday}`);
       }
       document.getElementById('homeSpecialLine').textContent =
-        subParts.join('  •  ') || 'Osobní přehled důležitých položek, směn a režimu dne';
+        subParts.join('  •  ') || 'Osobní přehled důležitých položek, směn a aktivit';
 
       document.getElementById('homeScopeToday').classList.toggle('active', uiState.homeScope === 'today');
       document.getElementById('homeScopeUpcoming').classList.toggle('active', uiState.homeScope === 'upcoming');
@@ -3405,7 +3410,7 @@
 
       const remainingExtra = Math.max(0, recommended.length - topRecommended.length);
       const footerParts = [];
-      if (remainingExtra > 0) footerParts.push(`+${remainingExtra} další v režimu dne`);
+      if (remainingExtra > 0) footerParts.push(`+${remainingExtra} další aktivity`);
       if (done.length > 0) footerParts.push(`splněno dnes: ${done.length}`);
       document.getElementById('homeFooterSummary').textContent = footerParts.join(' · ');
 
@@ -3704,7 +3709,7 @@
       container.querySelectorAll('[data-edit-shift-date]').forEach(btn => {
         btn.addEventListener('click', () => {
           loadDraftForDay(btn.dataset.editShiftDate);
-          switchTab('routine');
+          switchTab('shifts');
           document.getElementById('shiftsPlannerCard').scrollIntoView({ behavior: 'smooth' });
         });
       });
@@ -3721,7 +3726,7 @@
           e.stopPropagation();
           const item = timedItems[Number(el.dataset.occIdx)];
           if (item && item.kind === 'routineActivity') openDiaryActivityModal(item.activity, dateStr, item.timing, item.isDoneOnDay);
-          else if (item && item.kind === 'shiftBlock') { loadDraftForDay(item.dateStr); switchTab('routine'); document.getElementById('shiftsPlannerCard').scrollIntoView({ behavior: 'smooth' }); }
+          else if (item && item.kind === 'shiftBlock') { loadDraftForDay(item.dateStr); switchTab('shifts'); document.getElementById('shiftsPlannerCard').scrollIntoView({ behavior: 'smooth' }); }
           else handleCalendarItemClick(item);
         });
       });
@@ -3818,7 +3823,7 @@
         el.addEventListener('click', () => {
           const item = allWeekItems[Number(el.dataset.weekIdx)];
           if (item && item.kind === 'routineActivity') openDiaryActivityModal(item.activity, item.dateStr, item.timing, item.isDoneOnDay);
-          else if (item && item.kind === 'shiftBlock') { loadDraftForDay(item.dateStr); switchTab('routine'); document.getElementById('shiftsPlannerCard').scrollIntoView({ behavior: 'smooth' }); }
+          else if (item && item.kind === 'shiftBlock') { loadDraftForDay(item.dateStr); switchTab('shifts'); document.getElementById('shiftsPlannerCard').scrollIntoView({ behavior: 'smooth' }); }
           else handleCalendarItemClick(item);
         });
       });
@@ -3908,7 +3913,7 @@
       container.querySelectorAll('[data-edit-shift-date]').forEach(btn => {
         btn.addEventListener('click', () => {
           loadDraftForDay(btn.dataset.editShiftDate);
-          switchTab('routine');
+          switchTab('shifts');
           document.getElementById('shiftsPlannerCard').scrollIntoView({ behavior: 'smooth' });
         });
       });
@@ -5026,7 +5031,8 @@
       home: 'Přehled',
       calendar: 'Kalendář',
       tasks: 'Úkoly',
-      routine: 'Režim dne a směny',
+      shifts: 'Směny',
+      routine: 'Aktivity',
       categories: 'Kategorie a narozeniny',
       backup: 'Záloha a nastavení'
     };
@@ -5035,14 +5041,22 @@
       uiState.activeTab = tabName;
       document.getElementById('headerModuleTitle').textContent = MODULE_TITLES[tabName] || 'Můj život';
 
+      const isPlanning = ['tasks', 'shifts', 'routine'].includes(tabName);
       document.querySelectorAll('.nav-item').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tabName);
+        btn.classList.toggle('active', btn.dataset.tab === (isPlanning ? 'tasks' : tabName));
+      });
+      document.getElementById('planningTabs').classList.toggle('hidden', !isPlanning);
+      document.querySelectorAll('[data-planning-tab]').forEach(btn => {
+        const active = btn.dataset.planningTab === tabName;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', String(active));
       });
 
       document.getElementById('tabHome').classList.toggle('hidden', tabName !== 'home');
       document.getElementById('tabCalendar').classList.toggle('hidden', tabName !== 'calendar');
       document.getElementById('calendarControlsBar').classList.toggle('hidden', tabName !== 'calendar');
       document.getElementById('tabTasks').classList.toggle('hidden', tabName !== 'tasks');
+      document.getElementById('tabShifts').classList.toggle('hidden', tabName !== 'shifts');
       document.getElementById('tabRoutine').classList.toggle('hidden', tabName !== 'routine');
       document.getElementById('tabCategories').classList.toggle('hidden', tabName !== 'categories');
       document.getElementById('tabBackup').classList.toggle('hidden', tabName !== 'backup');
@@ -5050,7 +5064,7 @@
       if (tabName === 'home') renderHome();
       if (tabName === 'calendar') renderCalendar();
       if (tabName === 'tasks') renderTasksSection();
-      if (tabName === 'routine') renderRoutineAndShiftsSection();
+      if (tabName === 'routine' || tabName === 'shifts') renderRoutineAndShiftsSection();
       if (tabName === 'categories') renderCategoriesSection();
       if (tabName === 'backup') updateBackupStats();
     }
@@ -5082,7 +5096,7 @@
       if (uiState.activeTab === 'home') renderHome();
       if (uiState.activeTab === 'calendar') renderCalendar();
       if (uiState.activeTab === 'tasks') renderTasksSection();
-      if (uiState.activeTab === 'routine') renderRoutineAndShiftsSection();
+      if (uiState.activeTab === 'routine' || uiState.activeTab === 'shifts') renderRoutineAndShiftsSection();
       if (uiState.activeTab === 'categories') renderCategoriesSection();
       if (uiState.activeTab === 'backup') updateBackupStats();
     }
@@ -5140,6 +5154,10 @@
         });
       });
 
+      document.querySelectorAll('[data-planning-tab]').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.planningTab));
+      });
+
       document.getElementById('homeScopeToday').addEventListener('click', () => {
         uiState.homeScope = 'today';
         renderHome();
@@ -5192,6 +5210,8 @@
           openTaskModal(null, false);
         } else if (uiState.activeTab === 'home') {
           openEventModal({ mode: 'create', presetImportant: true });
+        } else if (uiState.activeTab === 'shifts') {
+          document.getElementById('startInput').focus();
         } else if (uiState.activeTab === 'routine') {
           resetActivityForm();
           document.getElementById('actTitleInput').focus();
@@ -5204,7 +5224,7 @@
         }
       });
 
-      // Režim dne & aktivity
+      // Aktivity & aktivity
       document.getElementById('actKindInput').addEventListener('change', (e) => {
         const isInterval = e.target.value === 'interval';
         document.getElementById('minDaysWrap').classList.toggle('hidden', !isInterval);
@@ -5607,7 +5627,7 @@
  await reg.update();
  const w=reg.installing||reg.waiting;
  if(w){status.textContent='Instaluji aktualizaci…';if(reg.waiting)reg.waiting.postMessage('ACTIVATE');}
- else {const r=await fetch('./index.html',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const html=await r.text();const v=html.match(/const APP_VERSION = '([^']+)'/);if(v&&v[1]!== '2.3.4'){status.textContent='Na serveru je verze '+v[1]+'. Načítám…';reload();}else status.textContent='Kontrola dokončena. Používáte verzi 2.3.4.';}
+ else {const r=await fetch('./index.html',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const html=await r.text();const v=html.match(/const APP_VERSION = '([^']+)'/);if(v&&v[1]!== '2.3.5'){status.textContent='Na serveru je verze '+v[1]+'. Načítám…';reload();}else status.textContent='Kontrola dokončena. Používáte verzi 2.3.5.';}
  }catch(e){status.textContent='Kontrola selhala: '+e.message;}finally{checking=false;button.disabled=false;}
  };
  }catch(e){status.textContent='Offline režim se nepodařilo připravit: '+e.message;}
