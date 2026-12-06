@@ -122,6 +122,10 @@
       gap: 8px;
     }
 
+    #shiftsPlannerCard, #activityManagerCard, #allActivitiesManageList {
+      scroll-margin-top: calc(var(--header-h) + 4rem);
+    }
+
     .segmented-control {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1536,6 +1540,14 @@
     </div>
   </div>
 
+  <nav class="view-switcher-bar hidden" id="planningTabs" aria-label="Plánování">
+    <div class="segmented-control">
+      <button type="button" class="seg-btn" data-planning-tab="tasks">Úkoly</button>
+      <button type="button" class="seg-btn" data-planning-tab="shifts">Směny</button>
+      <button type="button" class="seg-btn" data-planning-tab="routine">Aktivity</button>
+    </div>
+  </nav>
+
   <main class="main-container">
     <div class="notif-banner hidden" id="notifBanner">
       <span>Povolte upozornění v prohlížeči, aby připomínky událostí, úkolů a narozenin zvonily včas.</span>
@@ -1597,12 +1609,6 @@
     </section>
 
     <!-- ZÁLOŽKA 2: ÚKOLY -->
-    <nav id="planningTabs" class="segmented-control hidden" aria-label="Plánování" style="margin-bottom:12px;">
-      <button type="button" class="seg-btn" data-planning-tab="tasks">Úkoly</button>
-      <button type="button" class="seg-btn" data-planning-tab="shifts">Směny</button>
-      <button type="button" class="seg-btn" data-planning-tab="routine">Aktivity</button>
-    </nav>
-
     <section id="tabTasks" class="hidden">
       <div class="section-card">
         <div class="section-header">
@@ -1825,7 +1831,7 @@
     <section id="tabBackup" class="hidden">
       <div class="section-card">
         <h2 class="section-title" style="margin-bottom: 10px;">Aktualizace a zálohování</h2>
-        <p>Verze 2.3.5 · Datové schéma 3. Před aktualizací vždy stáhněte zálohu. Novou verzi lze načíst tlačítkem níže.</p>
+        <p>Verze 2.3.6 · Datové schéma 3. Před aktualizací vždy stáhněte zálohu. Novou verzi lze načíst tlačítkem níže.</p>
         <div class="info-box" style="margin-bottom: 14px;">
           <strong>Důležité upozornění:</strong> Vaše data jsou uložena lokálně přímo v tomto zařízení. Při vymazání dat prohlížeče nebo odinstalaci aplikace může dojít ke ztrátě dat. Pravidelně si stahujte záložní soubor.
         </div>
@@ -1875,7 +1881,7 @@
       <div class="section-card">
         <h2 class="section-title" style="margin-bottom: 6px;">Modul MŮJ ŽIVOT</h2>
         <p style="font-size: 13.5px; color: var(--text-muted); margin: 0;">
-          Verze celku: <strong>2.3.5 (Přehled, Kalendář, Úkoly, Směny, Aktivity, Kategorie, Záloha)</strong><br />
+          Verze celku: <strong>2.3.6 (Přehled, Kalendář, Úkoly, Směny, Aktivity, Kategorie, Záloha)</strong><br />
           Společný datový formát s lokální zálohou v JSON.
         </p>
       </div>
@@ -2235,7 +2241,7 @@
     const LEGACY_CAL_KEY = 'muj_zivot_kalendar_v1';
     const LEGACY_SHIFT_KEY = 'muj_zivot_integrated_v5';
     const APP_SCHEMA_VERSION = 3;
-    const APP_VERSION = '2.3.5';
+    const APP_VERSION = '2.3.6';
     const RECOVERY_KEY = STORAGE_KEY + '_recovery';
     let storageLocked = false;
 
@@ -5627,7 +5633,7 @@
  await reg.update();
  const w=reg.installing||reg.waiting;
  if(w){status.textContent='Instaluji aktualizaci…';if(reg.waiting)reg.waiting.postMessage('ACTIVATE');}
- else {const r=await fetch('./index.html',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const html=await r.text();const v=html.match(/const APP_VERSION = '([^']+)'/);if(v&&v[1]!== '2.3.5'){status.textContent='Na serveru je verze '+v[1]+'. Načítám…';reload();}else status.textContent='Kontrola dokončena. Používáte verzi 2.3.5.';}
+ else {const r=await fetch('./index.html',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const html=await r.text();const v=html.match(/const APP_VERSION = '([^']+)'/);if(v&&v[1]!== '2.3.6'){status.textContent='Na serveru je verze '+v[1]+'. Načítám…';reload();}else status.textContent='Kontrola dokončena. Používáte verzi 2.3.6.';}
  }catch(e){status.textContent='Kontrola selhala: '+e.message;}finally{checking=false;button.disabled=false;}
  };
  }catch(e){status.textContent='Offline režim se nepodařilo připravit: '+e.message;}
